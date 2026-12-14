@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#050608">
+  <meta name="description" content="A cinematic Spider-Man case file from the streets of New York.">
+  <title>Spider-Man — The Night Watch</title>
+  <style>
+    :root { color-scheme: dark; --black:#050608; --white:#f1f1ef; --gray:#a2a4a8; --red:#c62835; --line:rgba(255,255,255,.14); }
+    * { box-sizing:border-box; }
+    html,body { width:100%; height:100%; margin:0; overflow:hidden; background:var(--black); color:var(--white); font-family:Arial,Helvetica,sans-serif; }
+    body { user-select:none; }
+    .app { position:relative; display:grid; grid-template-rows:64px minmax(0,1fr) 68px; min-height:100dvh; padding:0 clamp(18px,4vw,58px); isolation:isolate; }
+    .app::before { content:""; position:fixed; inset:0; z-index:-1; pointer-events:none; opacity:.15; background:repeating-linear-gradient(102deg,transparent 0 68px,rgba(255,255,255,.18) 69px,transparent 70px 136px); mask-image:linear-gradient(90deg,black,transparent 82%); }
+    .topbar,.controls { display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--line); }
+    .controls { border-top:1px solid var(--line); border-bottom:0; }
+    .brand,.status,.eyebrow,.button,.counter,.hint { font-family:"Courier New",monospace; text-transform:uppercase; }
+    .brand { font-size:.66rem; letter-spacing:.22em; color:#ddd; }
+    .brand b { color:var(--red); font-weight:400; }
+    .status { display:flex; align-items:center; gap:9px; color:#c8c8c8; font-size:.59rem; letter-spacing:.16em; }
+    .status-dot { width:6px; height:6px; border-radius:50%; background:var(--red); box-shadow:0 0 10px var(--red); animation:blink 1.6s infinite; }
+    .deck { position:relative; min-height:0; overflow:hidden; perspective:1200px; }
+    .slide { position:absolute; inset:0; display:grid; align-content:center; justify-items:center; padding:clamp(14px,3vh,34px) 0; opacity:0; visibility:hidden; transform:translateX(5vw) rotateY(-2deg) scale(.99); transition:opacity .5s ease,transform .65s cubic-bezier(.2,.8,.2,1),visibility .65s; }
+    .slide.active { opacity:1; visibility:visible; transform:none; }
+    .slide.exit-left { opacity:0; visibility:hidden; transform:translateX(-5vw) rotateY(2deg) scale(.99); }
+    .slide.exit-right { opacity:0; visibility:hidden; transform:translateX(5vw) rotateY(-2deg) scale(.99); }
+    .slide.enter-left { opacity:0; transform:translateX(-5vw) rotateY(2deg) scale(.99); }
+    .slide.enter-right { opacity:0; transform:translateX(5vw) rotateY(-2deg) scale(.99); }
+    .cover { text-align:center; background:radial-gradient(ellipse at 50% 55%,rgba(255,255,255,.075),transparent 40%),radial-gradient(ellipse at 50% 100%,rgba(156,20,32,.13),transparent 42%); }
+    .cover::before { content:""; position:absolute; width:min(62vw,540px); aspect-ratio:1; border:1px solid rgba(255,255,255,.12); border-radius:50%; box-shadow:0 0 0 24px rgba(255,255,255,.025),0 0 0 58px rgba(255,255,255,.015); animation:signal 6s ease-in-out infinite; pointer-events:none; }
+    .cover::after { content:""; position:absolute; width:min(60vw,510px); aspect-ratio:1; border-radius:50%; background:repeating-conic-gradient(from 8deg,transparent 0deg 14deg,rgba(255,255,255,.055) 14.2deg 14.5deg,transparent 14.7deg 30deg); mask:radial-gradient(circle,transparent 0 25%,#000 25.5% 26%,transparent 26.5% 49%,#000 49.5% 50%,transparent 50.5%); opacity:.36; pointer-events:none; }
+    .cover-content { position:relative; z-index:1; }
+    .eyebrow { color:#aaa; font-size:.62rem; letter-spacing:.3em; }
+    h1 { margin:26px 0 11px; color:#f4f4f2; font:900 clamp(3.8rem,14vw,11rem)/.8 Impact,"Arial Black",sans-serif; letter-spacing:-.035em; text-shadow:0 8px 0 rgba(0,0,0,.7),0 0 38px rgba(255,255,255,.13); animation:arrive .9s both; }
+    h1 span { color:var(--red); }
+    .cover-sub { color:#aaa; font: .65rem "Courier New",monospace; letter-spacing:.34em; text-transform:uppercase; }
+    .cover-rule { width:min(430px,74vw); height:1px; margin:27px auto 0; background:linear-gradient(90deg,transparent,#eee,var(--red),transparent); box-shadow:0 0 13px rgba(255,255,255,.22); }
+    .button { display:inline-flex; align-items:center; justify-content:center; gap:11px; min-height:42px; padding:10px 16px; border:1px solid rgba(255,255,255,.37); background:rgba(255,255,255,.035); color:var(--white); font-size:.59rem; letter-spacing:.14em; cursor:pointer; transition:.22s; }
+    .button:hover:not(:disabled) { border-color:var(--red); background:rgba(198,40,53,.16); box-shadow:0 0 22px rgba(198,40,53,.2); transform:translateY(-2px); }
+    .button:disabled { opacity:.34; cursor:default; }
+    .enter { margin-top:34px; padding:13px 22px; animation:glow 3s infinite; }
+    .profile-layout { display:grid; grid-template-columns:minmax(240px,.8fr) 1.2fr; align-items:center; gap:clamp(28px,7vw,96px); width:min(980px,95%); }
+    .portrait { position:relative; width:min(100%,305px); justify-self:center; aspect-ratio:3/4; margin:0; overflow:hidden; border:1px solid rgba(255,255,255,.27); background:#030405; box-shadow:0 25px 80px rgba(0,0,0,.75),0 0 35px rgba(255,255,255,.06); animation:float 6s ease-in-out infinite; }
+    .portrait::after { content:""; position:absolute; inset:48% 0 0; background:linear-gradient(transparent,rgba(0,0,0,.88)); pointer-events:none; }
+    .portrait img { display:block; width:100%; height:100%; object-fit:cover; object-position:center 20%; filter:grayscale(1) contrast(1.1) brightness(.82); }
+    .portrait figcaption { position:absolute; z-index:1; bottom:14px; left:14px; color:#eee; font: .55rem "Courier New",monospace; letter-spacing:.17em; }
+    .profile-copy { max-width:570px; }
+    h2 { margin:13px 0 20px; font-size:clamp(2.45rem,6vw,4.9rem); line-height:.96; font-weight:500; letter-spacing:-.06em; }
+    h2 span { color:#d44a53; }
+    .lines { display:grid; gap:11px; color:#b9b9b9; font-size:clamp(.9rem,1.4vw,1.04rem); }
+    .line { opacity:0; transform:translateY(13px); }
+    .active .line { animation:line-in .5s cubic-bezier(.2,.8,.2,1) forwards; }
+    .active .line:nth-child(1) { animation-delay:.14s; }
+    .active .line:nth-child(2) { animation-delay:.32s; }
+    .active .line:nth-child(3) { animation-delay:.5s; }
+    .active .line:nth-child(4) { animation-delay:.68s; }
+    .active .line:nth-child(5) { animation-delay:.86s; }
+    .lines strong { color:var(--white); }
+    .content { width:min(1000px,95%); }
+    .content-head { margin-bottom:24px; }
+    .content-head h2 { margin-bottom:8px; }
+    .content-head p { max-width:650px; color:var(--gray); line-height:1.6; }
+    .cards { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+    .card { min-height:174px; padding:20px; border:1px solid var(--line); background:linear-gradient(145deg,rgba(24,25,29,.88),rgba(5,6,8,.95)); transition:.25s; }
+    .card:hover { transform:translateY(-5px); border-color:rgba(198,40,53,.7); box-shadow:0 16px 34px rgba(0,0,0,.34); }
+    .card small { color:#d25a62; font: .57rem "Courier New",monospace; letter-spacing:.17em; }
+    .card h3 { margin:21px 0 7px; font-size:1.2rem; font-weight:500; }
+    .card p { margin:0; color:var(--gray); font-size:.88rem; line-height:1.5; }
+    .quote { width:min(830px,92%); padding:clamp(24px,5vw,52px); border-left:2px solid var(--red); background:linear-gradient(100deg,rgba(198,40,53,.09),transparent); }
+    .quote blockquote { margin:0; font-size:clamp(1.8rem,5vw,4rem); line-height:1.08; letter-spacing:-.04em; }
+    .quote p { margin:20px 0 0; color:var(--gray); font: .61rem "Courier New",monospace; letter-spacing:.18em; text-transform:uppercase; }
+    .controls { gap:18px; }
+    .nav-side { display:flex; align-items:center; gap:10px; }
+    .counter { color:var(--gray); font-size:.59rem; letter-spacing:.16em; }
+    .progress { display:flex; align-items:center; gap:7px; }
+    .progress button { width:19px; height:3px; padding:0; border:0; background:#45464a; cursor:pointer; transition:.25s; }
+    .progress button.active { width:33px; background:var(--red); box-shadow:0 0 10px rgba(198,40,53,.42); }
+    .hint { color:#77797e; font-size:.55rem; letter-spacing:.08em; }
+    @keyframes blink { 50% { opacity:.32; } }
+    @keyframes arrive { from { opacity:0; transform:translateY(16px); filter:blur(5px); } to { opacity:1; transform:none; filter:none; } }
+    @keyframes glow { 50% { box-shadow:0 0 20px rgba(255,255,255,.1); } }
+    @keyframes signal { 50% { transform:scale(1.04); opacity:.6; } }
+    @keyframes float { 0%,100% { transform:translateY(0) rotate(-.35deg); } 50% { transform:translateY(-10px) rotate(.35deg); } }
+    @keyframes line-in { to { opacity:1; transform:none; } }
+    @media (max-width:760px) {
+      .app { grid-template-rows:54px minmax(0,1fr) 60px; padding:0 15px; }
+      .status,.hint { display:none; }
+      .profile-layout { grid-template-columns:.78fr 1.22fr; gap:18px; width:100%; }
+      .portrait { width:100%; }
+      h2 { font-size:clamp(2.1rem,7.5vw,3.5rem); }
+      .lines { gap:8px; font-size:.82rem; }
+      .cards { grid-template-columns:1fr; gap:8px; }
+      .card { min-height:0; padding:13px 16px; }
+      .card h3 { margin:8px 0 3px; }
+      .card p { font-size:.8rem; }
+      .content-head { margin-bottom:14px; }
+    }
+    @media (max-width:500px) {
+      .brand { font-size:.55rem; letter-spacing:.12em; }
+      .profile-layout { grid-template-columns:1fr; gap:10px; align-content:center; }
+      .portrait { width:auto; height:min(30vh,220px); aspect-ratio:3/4; }
+      .profile-copy { width:100%; }
+      .profile-copy h2 { margin:7px 0 10px; }
+      .lines { gap:5px; font-size:.74rem; }
+      .lines .line:nth-child(n+5) { display:none; }
+      .content { width:100%; }
+      .content-head h2 { font-size:2.2rem; }
+      .progress button { width:13px; }
+      .progress button.active { width:24px; }
+      .controls .button { padding:8px 9px; font-size:.51rem; }
+      .counter { font-size:.51rem; }
+    }
+    @media (prefers-reduced-motion:reduce) {
+      *,*::before,*::after { animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">NEW YORK <b>/ NIGHT WATCH</b></div>
+      <div class="status"><i class="status-dot"></i> Neighborhood watch active</div>
+    </header>
+
+    <main class="deck" aria-live="polite">
+      <section class="slide cover active" aria-label="Opening page">
+        <div class="cover-content">
+          <div class="eyebrow">Queens · New York · Case file 001</div>
+          <h1>SPIDER<span>-</span>MAN</h1>
+          <div class="cover-sub">Your friendly neighborhood hero</div>
+          <div class="cover-rule"></div>
+          <button class="button enter" data-next>Enter the night <span>→</span></button>
+        </div>
+      </section>
+
+      <section class="slide" aria-label="Spider-Man profile">
+        <div class="profile-layout">
+          <figure class="portrait">
+            <img src="spiderman.png" alt="Spider-Man in a dark suit with a white spider emblem">
+            <figcaption>SUBJECT 001 · NEW YORK</figcaption>
+          </figure>
+          <div class="profile-copy">
+            <div class="eyebrow">Confidential · Identity classified</div>
+            <h2>Peter Parker.<br><span>Spider-Man.</span></h2>
+            <div class="lines">
+              <div class="line"><strong>Known as:</strong> Your friendly neighborhood Spider-Man</div>
+              <div class="line"><strong>Territory:</strong> New York City</div>
+              <div class="line"><strong>Specialty:</strong> Web-slinging, agility, quick thinking</div>
+              <div class="line"><strong>Early warning:</strong> Spider-Sense</div>
+              <div class="line"><strong>Mission:</strong> Help people, one neighborhood at a time.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide" aria-label="Spider-Man abilities">
+        <div class="content">
+          <div class="content-head">
+            <div class="eyebrow">Field report · Capabilities</div>
+            <h2>A shadow over the skyline.</h2>
+            <p>Quick reflexes, clever inventions, and a web-line between trouble and the people who need help.</p>
+          </div>
+          <div class="cards">
+            <article class="card"><small>01 / SPIDER-SENSE</small><h3>Feel the danger</h3><p>A split-second warning helps him move before trouble lands.</p></article>
+            <article class="card"><small>02 / WEB-SLINGER</small><h3>Own the skyline</h3><p>Swing between buildings and make every rooftop a route.</p></article>
+            <article class="card"><small>03 / SCIENCE MIND</small><h3>Make a smart move</h3><p>Inventive thinking turns everyday problems into solutions.</p></article>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide" aria-label="The mission">
+        <div class="quote">
+          <div class="eyebrow">New York is never alone</div>
+          <blockquote>“With great power<br>comes great responsibility.”</blockquote>
+          <p>End of transmission · Keep looking out for each other</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="controls">
+      <div class="nav-side">
+        <button class="button" id="prev" aria-label="Previous page">← <span>Back</span></button>
+        <button class="button" id="next" aria-label="Next page"><span>Next</span> →</button>
+      </div>
+      <div class="progress" id="progress" aria-label="Choose page"></div>
+      <div class="nav-side">
+        <span class="counter" id="counter">01 / 04</span>
+        <span class="hint">← → to navigate</span>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    const slides = [...document.querySelectorAll('.slide')];
+    const previous = document.getElementById('prev');
+    const next = document.getElementById('next');
+    const counter = document.getElementById('counter');
+    const progress = document.getElementById('progress');
+    let current = 0;
+    let locked = false;
+
+    slides.forEach((slide, index) => {
+      const dot = document.createElement('button');
+      dot.type = 'button';
+      dot.setAttribute('aria-label', `Go to page ${index + 1}`);
+      dot.addEventListener('click', () => goTo(index));
+      progress.appendChild(dot);
+    });
+    const dots = [...progress.children];
+
+    function sync() {
+      counter.textContent = `${String(current + 1).padStart(2, '0')} / ${String(slides.length).padStart(2, '0')}`;
+      dots.forEach((dot, index) => dot.classList.toggle('active', index === current));
+      previous.disabled = current === 0;
+      next.innerHTML = current === slides.length - 1 ? '<span>Restart</span> ↺' : '<span>Next</span> →';
+    }
+
+    function goTo(target) {
+      if (locked) return;
+      if (target >= slides.length) target = 0;
+      if (target < 0) target = slides.length - 1;
+      if (target === current) return;
+      locked = true;
+      const direction = target > current ? 'left' : 'right';
+      const oldSlide = slides[current];
+      const newSlide = slides[target];
+      oldSlide.classList.remove('active');
+      oldSlide.classList.add(`exit-${direction}`);
+      newSlide.classList.add(`enter-${direction === 'left' ? 'right' : 'left'}`);
+      void newSlide.offsetWidth;
+      newSlide.classList.add('active');
+      requestAnimationFrame(() => newSlide.classList.remove('enter-left', 'enter-right'));
+      window.setTimeout(() => {
+        oldSlide.classList.remove('exit-left', 'exit-right');
+        locked = false;
+      }, 680);
+      current = target;
+      sync();
+    }
+
+    next.addEventListener('click', () => goTo(current + 1));
+    previous.addEventListener('click', () => goTo(current - 1));
+    document.querySelector('[data-next]').addEventListener('click', () => goTo(1));
+    document.addEventListener('keydown', event => {
+      if (['ArrowRight', 'PageDown', ' '].includes(event.key)) { event.preventDefault(); goTo(current + 1); }
+      if (['ArrowLeft', 'PageUp'].includes(event.key)) { event.preventDefault(); goTo(current - 1); }
+    });
+    let touchX = 0;
+    document.addEventListener('touchstart', event => { touchX = event.changedTouches[0].clientX; }, {passive:true});
+    document.addEventListener('touchend', event => {
+      const delta = event.changedTouches[0].clientX - touchX;
+      if (Math.abs(delta) > 60) goTo(current + (delta < 0 ? 1 : -1));
+    }, {passive:true});
+    sync();
+  </script>
+</body>
+</html>
